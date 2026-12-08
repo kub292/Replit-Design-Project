@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: camera-health
+    description: Demo camera health operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,223 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /camera-health/overview:
+    get:
+      operationId: getCameraOverview
+      tags: [camera-health]
+      summary: Get dashboard summary for an environment
+      parameters:
+        - in: query
+          name: environment
+          schema: { type: string, enum: [PRE, PROD] }
+      responses:
+        "200":
+          description: Dashboard overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Overview"
+  /camera-health/cameras:
+    get:
+      operationId: listCameras
+      tags: [camera-health]
+      summary: List and filter cameras
+      parameters:
+        - in: query
+          name: environment
+          schema: { type: string, enum: [PRE, PROD] }
+        - in: query
+          name: site
+          schema: { type: string }
+        - in: query
+          name: nvr
+          schema: { type: string }
+        - in: query
+          name: platform
+          schema: { type: string }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: ticketState
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: pageSize
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - in: query
+          name: sortBy
+          schema: { type: string, enum: [cameraName, siteName, nvrName, category, observedAt, firstObservedOffline, ticketKey] }
+        - in: query
+          name: sortDirection
+          schema: { type: string, enum: [asc, desc] }
+      responses:
+        "200":
+          description: Filtered camera records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CameraList"
+  /camera-health/cameras/{cameraId}:
+    get:
+      operationId: getCamera
+      tags: [camera-health]
+      summary: Get camera details and outage history
+      parameters:
+        - in: path
+          name: cameraId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Camera details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CameraDetail"
+  /camera-health/sites:
+    get:
+      operationId: listSites
+      tags: [camera-health]
+      summary: List sites and health totals
+      parameters:
+        - in: query
+          name: environment
+          schema: { type: string, enum: [PRE, PROD] }
+      responses:
+        "200":
+          description: Sites
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Site" }
+  /camera-health/nvrs:
+    get:
+      operationId: listNvrs
+      tags: [camera-health]
+      summary: List recorders and assigned cameras
+      parameters:
+        - in: query
+          name: environment
+          schema: { type: string, enum: [PRE, PROD] }
+        - in: query
+          name: siteCode
+          schema: { type: string }
+      responses:
+        "200":
+          description: NVRs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Nvr" }
+  /camera-health/sources:
+    get:
+      operationId: listSources
+      tags: [camera-health]
+      summary: List configured and planned data sources
+      responses:
+        "200":
+          description: Data sources and latest collection results
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DataSource" }
+  /camera-health/imports:
+    get:
+      operationId: listImports
+      tags: [camera-health]
+      summary: List CSV import history
+      responses:
+        "200":
+          description: Import history
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ImportRecord" }
+  /camera-health/imports/cameras:
+    post:
+      operationId: importCameraCsv
+      tags: [camera-health]
+      summary: Import camera records parsed from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CameraImportInput" }
+      responses:
+        "200":
+          description: Camera import result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+  /camera-health/imports/jira:
+    post:
+      operationId: importJiraCsv
+      tags: [camera-health]
+      summary: Import Jira ticket rows parsed from CSV
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JiraImportInput" }
+      responses:
+        "200":
+          description: Jira import result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+  /camera-health/demo/refresh:
+    post:
+      operationId: refreshDemoData
+      tags: [camera-health]
+      summary: Refresh the clearly labeled demo observation time
+      responses:
+        "200":
+          description: Refreshed demo state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Overview" }
+  /camera-health/validations:
+    get:
+      operationId: listValidations
+      tags: [camera-health]
+      summary: List saved PRE pilot validations
+      parameters:
+        - in: query
+          name: siteCode
+          schema: { type: string }
+      responses:
+        "200":
+          description: Validation reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ValidationReview" }
+    post:
+      operationId: createValidation
+      tags: [camera-health]
+      summary: Save a PRE pilot comparison
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ValidationInput" }
+      responses:
+        "201":
+          description: Saved validation review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ValidationReview" }
 components:
   schemas:
     HealthStatus:
@@ -33,4 +252,167 @@ components:
           type: string
       required:
         - status
+    Overview:
+      type: object
+      properties:
+        environment: { type: string }
+        observedAt: { type: string }
+        freshness: { type: string }
+        counts: { type: object, additionalProperties: { type: integer } }
+        platforms: { type: array, items: { type: object, additionalProperties: true } }
+        sites: { type: array, items: { type: object, additionalProperties: true } }
+        offlineCameras: { type: array, items: { $ref: "#/components/schemas/Camera" } }
+      required: [environment, observedAt, freshness, counts, platforms, sites, offlineCameras]
+    Camera:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        environment: { type: string }
+        platform: { type: string }
+        sourceSystem: { type: string }
+        vendorCameraId: { type: string }
+        siteCode: { type: string }
+        siteName: { type: string }
+        nvrId: { type: string }
+        nvrName: { type: string }
+        cameraName: { type: string }
+        ipAddress: { type: ["string", "null"] }
+        category: { type: string }
+        connectionState: { type: ["string", "null"] }
+        recordingState: { type: ["string", "null"] }
+        enabled: { type: ["boolean", "null"] }
+        vendorStatus: { type: ["string", "null"] }
+        observedAt: { type: string }
+        firstObservedOffline: { type: ["string", "null"] }
+        lastConfirmedOffline: { type: ["string", "null"] }
+        lastObservedOnline: { type: ["string", "null"] }
+        outageDuration: { type: ["string", "null"] }
+        ticketState: { type: string }
+        ticketKey: { type: ["string", "null"] }
+        ticketStatus: { type: ["string", "null"] }
+        ticketUrl: { type: ["string", "null"] }
+        nvrCollectionState: { type: string }
+        lastSuccessfulRefresh: { type: ["string", "null"] }
+        lastMotion: { type: ["string", "null"] }
+      required: [id, environment, platform, sourceSystem, vendorCameraId, siteCode, siteName, nvrId, nvrName, cameraName, category, observedAt, ticketState, nvrCollectionState]
+    CameraList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Camera" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer } }
+      required: [items, total, page, pageSize, counts]
+    CameraDetail:
+      allOf:
+        - $ref: "#/components/schemas/Camera"
+        - type: object
+          properties:
+            outageHistory: { type: array, items: { type: object, additionalProperties: true } }
+            tickets: { type: array, items: { type: object, additionalProperties: true } }
+    Site:
+      type: object
+      additionalProperties: true
+      properties:
+        siteCode: { type: string }
+        siteName: { type: string }
+        environment: { type: string }
+        cameraCount: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer } }
+      required: [siteCode, siteName, environment, cameraCount, counts]
+    Nvr:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        siteCode: { type: string }
+        siteName: { type: string }
+        environment: { type: string }
+        hostname: { type: string }
+        role: { type: string }
+        collectionState: { type: string }
+        cameraCount: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer } }
+      required: [id, siteCode, siteName, environment, hostname, role, collectionState, cameraCount, counts]
+    DataSource:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        platform: { type: string }
+        environment: { type: string }
+        sourceType: { type: string }
+        alias: { type: string }
+        setupState: { type: string }
+        collectionState: { type: string }
+        ingestionMethod: { type: string }
+        lastAttempt: { type: ["string", "null"] }
+        lastSuccess: { type: ["string", "null"] }
+        recordsReceived: { type: integer }
+        note: { type: string }
+      required: [id, platform, environment, sourceType, alias, setupState, collectionState, ingestionMethod, recordsReceived, note]
+    ImportRecord:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        type: { type: string }
+        filename: { type: string }
+        importedAt: { type: string }
+        observedAt: { type: ["string", "null"] }
+        accepted: { type: integer }
+        skipped: { type: integer }
+        review: { type: integer }
+        result: { type: string }
+      required: [id, type, filename, importedAt, accepted, skipped, review, result]
+    ImportResult:
+      type: object
+      additionalProperties: true
+      properties:
+        accepted: { type: integer }
+        skipped: { type: integer }
+        review: { type: integer }
+        message: { type: string }
+      required: [accepted, skipped, review, message]
+    CameraImportInput:
+      type: object
+      properties:
+        filename: { type: string }
+        environment: { type: string }
+        source: { type: string }
+        observedAt: { type: string }
+        timeZone: { type: string }
+        records: { type: array, items: { type: object, additionalProperties: true } }
+      required: [filename, environment, source, observedAt, timeZone, records]
+    JiraImportInput:
+      type: object
+      properties:
+        filename: { type: string }
+        tickets: { type: array, items: { type: object, additionalProperties: true } }
+      required: [filename, tickets]
+    ValidationInput:
+      type: object
+      properties:
+        siteCode: { type: string }
+        observedAt: { type: string }
+        securityDeskCount: { type: integer }
+        reviewerNote: { type: string }
+        comparisons: { type: array, items: { type: object, additionalProperties: true } }
+      required: [siteCode, observedAt, securityDeskCount, reviewerNote, comparisons]
+    ValidationReview:
+      type: object
+      additionalProperties: true
+      properties:
+        id: { type: string }
+        siteCode: { type: string }
+        siteName: { type: string }
+        observedAt: { type: string }
+        dashboardCount: { type: integer }
+        securityDeskCount: { type: integer }
+        match: { type: boolean }
+        reviewerNote: { type: string }
+        comparisons: { type: array, items: { type: object, additionalProperties: true } }
+      required: [id, siteCode, siteName, observedAt, dashboardCount, securityDeskCount, match, reviewerNote, comparisons]
 

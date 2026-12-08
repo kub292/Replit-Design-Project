@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/camera-health-dashboard/"
+title = "Enterprise Camera Health Dashboard"
+description = "A demo operations dashboard for security teams to review fictional camera health, site and NVR relationships, data source status, CSV imports, Jira incidents, and Genetec pilot validations."
+version = "1.0.0"
+id = "artifacts/camera-health-dashboard"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/camera-health-dashboard/" ]
+localPort = 24292
+
+[services.development]
+run = "pnpm --filter @workspace/camera-health-dashboard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/camera-health-dashboard", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/camera-health-dashboard/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24292"
+BASE_PATH = "/camera-health-dashboard/"

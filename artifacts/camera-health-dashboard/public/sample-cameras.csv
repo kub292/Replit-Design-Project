@@ -1,0 +1,4 @@
+System/NVR,NVR ID,Source System ID,Camera Name,IP Address,Connection Status,Enabled State,Recording Status,Last Motion,MAC Address,Site Code,Site Name,Source Camera ID,Observation Timestamp
+EX-LM-ENT-01,EX-LM-ENT-01,EX-LM-ENT-01,North Receiving Door,10.26.18.41,Online,Enabled,Recording,2026-12-08T02:28:00Z,02:00:00:00:70:01,LM-N,Lake Meridian North,EX-LM-7001,2026-12-08T02:35:00Z
+EX-LM-ENT-01,EX-LM-ENT-01,EX-LM-ENT-01,West Service Hall,10.26.18.42,Disconnected,Enabled,Not recording,2026-12-08T02:22:00Z,02:00:00:00:70:02,LM-N,Lake Meridian North,EX-LM-7002,2026-12-08T02:35:00Z
+EX-CR-ENT-02,EX-CR-ENT-02,EX-CR-ENT-02,North Parking Entry,10.24.19.14,Connected,Enabled,Recording,2026-12-08T02:24:00Z,02:00:00:00:70:03,CR-E,Cedar Ridge East,EX-CR-7003,2026-12-08T02:35:00Z
