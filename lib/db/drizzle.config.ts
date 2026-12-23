@@ -1,14 +1,13 @@
 import { defineConfig } from "drizzle-kit";
-import path from "path";
 
 if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL, ensure the database is provisioned");
 }
 
 export default defineConfig({
-  // Drizzle Kit treats the schema path as a glob. Forward slashes keep the
-  // absolute path discoverable on Windows as well as POSIX systems.
-  schema: path.resolve(__dirname, "./src/schema/index.ts").replace(/\\/g, "/"),
+  // The database package is the CLI working directory; a relative path avoids
+  // Windows backslash handling in Drizzle Kit's schema glob.
+  schema: "./src/schema/index.ts",
   dialect: "postgresql",
   dbCredentials: {
     url: process.env.DATABASE_URL,
