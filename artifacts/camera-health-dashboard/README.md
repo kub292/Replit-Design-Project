@@ -15,6 +15,38 @@ pnpm --filter @workspace/camera-health-dashboard run dev
 
 The Replit Preview workflow sets the required `PORT` and `BASE_PATH` values automatically. The API server uses the project's `DATABASE_URL`.
 
+### Windows PowerShell local run
+
+Create a local PostgreSQL database and run these commands from the workspace root. Use a rotated local database password, URL-encode any special characters in it, and never commit the connection string.
+
+In Terminal 1, set the database and start the API:
+
+```powershell
+$env:DATABASE_URL = 'postgresql://postgres:URL_ENCODED_PASSWORD@127.0.0.1:5432/camera_health_demo'
+pnpm --filter @workspace/db run push
+$env:PORT = '3001'
+pnpm --filter @workspace/api-server run dev
+```
+
+In Terminal 2, point the dashboard at that API and start Vite:
+
+```powershell
+$env:PORT = '24292'
+$env:BASE_PATH = '/camera-health-dashboard/'
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:3001'
+pnpm --filter @workspace/camera-health-dashboard run dev
+```
+
+Open `http://localhost:24292/camera-health-dashboard/`. The API seeds clearly labeled fictional camera records if the database has no camera records; existing camera, import, and validation data is retained.
+
+To verify the local API and database without printing credentials:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:3001/api/healthz'
+Invoke-RestMethod 'http://127.0.0.1:3001/api/camera-health/overview?environment=PRE' |
+  ConvertTo-Json -Depth 5
+```
+
 `DEMO_MODE=true` is the intended operating mode. The interface labels demo records and does not contact Genetec, exacqVision, Jira, email, or the MM tool. It has no camera controls, remote administration, or live corporate connection. Do not publish or configure external deployment for this demonstration.
 
 Use the sample files under the Sources & Imports page:

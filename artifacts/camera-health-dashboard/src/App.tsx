@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import {
   getGetCameraOverviewQueryKey, getListCamerasQueryKey, getListImportsQueryKey,
   getListSourcesQueryKey, getListSitesQueryKey, getListValidationsQueryKey,
+  setBaseUrl,
   useCreateValidation, useGetCamera, useGetCameraOverview, useImportCameraCsv,
   useImportJiraCsv, useListCameras, useListImports, useListNvrs, useListSites,
   useListSources, useListValidations, useRefreshDemoData,
@@ -21,6 +22,8 @@ import {
   Ticket, Video, Wifi, X,
 } from 'lucide-react';
 import { Link, Route, Router as WouterRouter, Switch, useLocation, useParams } from 'wouter';
+
+setBaseUrl(import.meta.env.VITE_API_BASE_URL?.trim() || null);
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 20_000, retry: 1 } } });
 type Env = 'PRE' | 'PROD';

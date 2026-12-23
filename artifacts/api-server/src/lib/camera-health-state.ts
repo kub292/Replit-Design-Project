@@ -297,6 +297,11 @@ export function currentObservation(camera: Camera): Observation | undefined {
   return [...camera.observations].sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt))[0];
 }
 
+function appendMissingById<T extends { id: string }>(current: T[], defaults: T[]): T[] {
+  const existingIds = new Set(current.map((row) => row.id));
+  return [...current, ...defaults.filter((row) => !existingIds.has(row.id))];
+}
+
 export function healthCategory(camera: Camera, freshnessMinutes = 45): string {
   const current = currentObservation(camera);
   if (current?.enabled === false) return "Disabled";
@@ -319,7 +324,44 @@ export async function getState(): Promise<DashboardState> {
     ["demo"],
   );
   if (selected.rows[0]) {
-    const state = selected.rows[0].payload;
+    const payload: unknown = selected.rows[0].payload;
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error("Camera dashboard state is not a valid object");
+    }
+    const state = payload as DashboardState;
+    let changed = false;
+    const ensureArray = <T>(value: unknown, field: string): T[] => {
+      if (value === undefined || value === null) {
+        changed = true;
+        return [];
+      }
+      if (!Array.isArray(value)) throw new Error(`Camera dashboard state field "${field}" must be an array`);
+      return value as T[];
+    };
+    state.cameras = ensureArray<Camera>(state.cameras, "cameras");
+    state.tickets = ensureArray<Ticket>(state.tickets, "tickets");
+    state.sources = ensureArray<Source>(state.sources, "sources");
+    state.imports = ensureArray<ImportRecord>(state.imports, "imports");
+    state.validations = ensureArray<ValidationReview>(state.validations, "validations");
+    if (state.demoMode !== true) {
+      state.demoMode = true;
+      changed = true;
+    }
+    if (typeof state.demoObservedAt !== "string" || !state.demoObservedAt) {
+      state.demoObservedAt = new Date().toISOString();
+      changed = true;
+    }
+    if (typeof state.jiraAvailable !== "boolean") {
+      state.jiraAvailable = true;
+      changed = true;
+    }
+    if (state.cameras.length === 0) {
+      const demo = initialState();
+      state.cameras = appendMissingById(state.cameras, demo.cameras);
+      state.tickets = appendMissingById(state.tickets, demo.tickets);
+      state.sources = appendMissingById(state.sources, demo.sources);
+      changed = true;
+    }
     const duplicateNameCamera = state.cameras.find((camera) => camera.id === "cam-pre-011");
     const recoveredCamera = state.cameras.find((camera) => camera.id === "cam-pre-003");
     const failedRecorderCamera = state.cameras.find((camera) => camera.id === "cam-pre-007");
@@ -327,7 +369,6 @@ export async function getState(): Promise<DashboardState> {
       source.platform === "Jira" && source.environment.includes("PRE") && source.environment.includes("PROD"),
     );
     const needsDemoSeedUpgrade = Boolean(duplicateNameCamera && duplicateNameCamera.siteCode !== "LM-S");
-    let changed = false;
     if (needsDemoSeedUpgrade && duplicateNameCamera) {
       duplicateNameCamera.siteCode = "LM-S";
       duplicateNameCamera.siteName = "Lake Meridian South";
