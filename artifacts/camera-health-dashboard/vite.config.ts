@@ -5,7 +5,8 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
+const isReplit = process.env.REPL_ID !== undefined;
+const rawPort = process.env.PORT ?? (isReplit ? undefined : '24292');
 
 if (!rawPort) {
   throw new Error(
@@ -19,13 +20,15 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
+const basePath = process.env.BASE_PATH ?? (isReplit ? undefined : '/camera-health-dashboard/');
 
 if (!basePath) {
   throw new Error(
     'BASE_PATH environment variable is required but was not provided.',
   );
 }
+
+const localApiTarget = process.env.API_PROXY_TARGET || 'http://127.0.0.1:3001';
 
 export default defineConfig({
   base: basePath,
@@ -69,6 +72,16 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    ...(isReplit
+      ? {}
+      : {
+          proxy: {
+            '/api': {
+              target: localApiTarget,
+              changeOrigin: true,
+            },
+          },
+        }),
     fs: {
       strict: true,
     },

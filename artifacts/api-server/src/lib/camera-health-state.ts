@@ -302,6 +302,46 @@ function appendMissingById<T extends { id: string }>(current: T[], defaults: T[]
   return [...current, ...defaults.filter((row) => !existingIds.has(row.id))];
 }
 
+const DEMO_CAMERA_OFFSETS_MINUTES: Record<string, number> = {
+  "cam-pre-001": 18,
+  "cam-pre-002": 24,
+  "cam-pre-003": 8,
+  "cam-pre-004": 12,
+  "cam-pre-008": 8,
+  "cam-pre-009": 6,
+  "cam-pre-010": 14,
+  "cam-pre-011": 22,
+  "cam-prod-001": 11,
+  "cam-prod-002": 16,
+  "cam-prod-003": 17,
+};
+
+export function refreshDemoSnapshot(state: DashboardState): void {
+  const observedAt = new Date().toISOString();
+  state.demoObservedAt = observedAt;
+  for (const source of state.sources) {
+    if (source.setupState === "Demo" && source.collectionState === "Success") {
+      source.lastAttempt = observedAt;
+      source.lastSuccess = observedAt;
+    }
+  }
+  for (const camera of state.cameras) {
+    const offset = DEMO_CAMERA_OFFSETS_MINUTES[camera.id];
+    if (offset === undefined || camera.nvrCollectionState === "Failed") continue;
+    const latest = currentObservation(camera);
+    if (!latest) continue;
+    latest.observedAt = minutesAgo(offset);
+    camera.outageHistory = buildOutageHistory(camera.observations);
+  }
+  const openSeedTicket = state.tickets.find((ticket) => ticket.id === "ticket-1");
+  const currentOutage = state.cameras
+    .find((camera) => camera.id === "cam-pre-001")
+    ?.outageHistory.find((episode) => !episode.endedAt);
+  if (openSeedTicket && currentOutage) {
+    openSeedTicket.openedAt = minutesAgo(Math.max(1, DEMO_CAMERA_OFFSETS_MINUTES["cam-pre-001"] - 4));
+  }
+}
+
 export function healthCategory(camera: Camera, freshnessMinutes = 45): string {
   const current = currentObservation(camera);
   if (current?.enabled === false) return "Disabled";
@@ -433,6 +473,11 @@ export async function getState(): Promise<DashboardState> {
     const currentOutage = state.cameras.find((camera) => camera.id === "cam-pre-001")?.outageHistory.find((episode) => !episode.endedAt);
     if (openSeedTicket && currentOutage && Date.parse(openSeedTicket.openedAt ?? "0") < Date.parse(currentOutage.startedAt)) {
       openSeedTicket.openedAt = minutesAgo(14);
+      changed = true;
+    }
+    const demoAgeMs = Date.now() - Date.parse(state.demoObservedAt);
+    if (!Number.isFinite(demoAgeMs) || demoAgeMs > 45 * 60_000) {
+      refreshDemoSnapshot(state);
       changed = true;
     }
     if (changed) await saveState(state);

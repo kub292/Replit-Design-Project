@@ -26,6 +26,7 @@ import {
   idFor,
   makeStableId,
   presentCamera,
+  refreshDemoSnapshot,
   saveState,
   ticketsForCamera,
   type Camera,
@@ -525,14 +526,7 @@ router.post("/camera-health/imports/jira", async (req, res) => {
 
 router.post("/camera-health/demo/refresh", async (_req, res) => {
   const state = await getState();
-  const observedAt = new Date().toISOString();
-  state.demoObservedAt = observedAt;
-  for (const source of state.sources) {
-    if (source.setupState === "Demo" && source.collectionState === "Success") {
-      source.lastAttempt = observedAt;
-      source.lastSuccess = observedAt;
-    }
-  }
+  refreshDemoSnapshot(state);
   await saveState(state);
   return res.json(overview(state, "PRE"));
 });
