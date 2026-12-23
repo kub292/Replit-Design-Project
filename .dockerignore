@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.gitignore
+.local
+.cache
+.agents
+attached_assets
+.env
+.env.*
+!.env.example
+!.env.docker.example
+*.log
+*.tsbuildinfo
